@@ -9,7 +9,7 @@
 
 import { cert, initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
-import webPush from 'web-push'
+import { sendNotification, setVapidDetails } from 'web-push'
 import { keysCovered, remindersDue } from './reminderTimes.ts'
 import type { ReminderTask } from './reminderTimes.ts'
 
@@ -31,7 +31,7 @@ function requireEnv(name: string): string {
 
 const app = initializeApp({ credential: cert(JSON.parse(requireEnv('FIREBASE_SERVICE_ACCOUNT'))) })
 const database = getFirestore(app)
-webPush.setVapidDetails(
+setVapidDetails(
   'https://richardzhang0119.github.io/deadline-list/',
   requireEnv('VAPID_PUBLIC_KEY'),
   requireEnv('VAPID_PRIVATE_KEY'),
@@ -65,7 +65,7 @@ async function remindAccount(uid: string, now: number): Promise<number> {
     })
     for (const device of devices) {
       try {
-        await webPush.sendNotification({ endpoint: device.endpoint, keys: device.keys }, payload)
+        await sendNotification({ endpoint: device.endpoint, keys: device.keys }, payload)
       } catch (error) {
         const status = (error as { statusCode?: number }).statusCode
         // 404 or 410: the device turned reminders off or was reset, so stop sending to it.
