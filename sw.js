@@ -70,3 +70,28 @@ self.addEventListener('fetch', (event) => {
     })(),
   )
 })
+
+// Reminders sent by the scheduled reminder job arrive here, even when the app is closed.
+self.addEventListener('push', (event) => {
+  const reminder = event.data?.json() ?? {}
+  event.waitUntil(
+    self.registration.showNotification(reminder.title ?? 'To-do List', {
+      body: reminder.body ?? '',
+      icon: 'icon-192.png',
+      // One notification per task and reminder, so a repeat replaces rather than stacks.
+      tag: reminder.tag,
+    }),
+  )
+})
+
+// Tapping a notification opens the app, or brings it forward if it is already open.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      if (windows.length > 0) return windows[0].focus()
+      return self.clients.openWindow('./')
+    })(),
+  )
+})
