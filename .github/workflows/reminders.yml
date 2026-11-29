@@ -1,0 +1,25 @@
+# Runs the reminder job about once an hour. GitHub may start scheduled runs a little late.
+name: Send reminders
+
+on:
+  schedule:
+    # Seven minutes past each hour, to avoid the rush of jobs at the top of the hour.
+    - cron: '7 * * * *'
+  # Also lets the job be started by hand from the Actions tab, for testing.
+  workflow_dispatch:
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run send
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}

@@ -1,0 +1,19 @@
+{
+  "name": "todo-list-reminder-job",
+  "private": true,
+  "description": "Sends To-do List reminders before each deadline; runs hourly on GitHub Actions.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "send": "node sendReminders.ts"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "web-push": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/web-push": "^3.6.4"
+  }
+}
