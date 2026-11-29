@@ -10,7 +10,7 @@
 import { cert, initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { sendNotification, setVapidDetails } from 'web-push'
-import { keysCovered, remindersDue } from './reminderTimes.ts'
+import { dueMoment, keysCovered, remindersDue } from './reminderTimes.ts'
 import type { ReminderTask } from './reminderTimes.ts'
 
 interface Device {
@@ -46,8 +46,11 @@ async function readList<Item>(uid: string, listName: string): Promise<Item[]> {
 
 async function remindAccount(uid: string, now: number): Promise<number> {
   const devices = await readList<Device>(uid, 'devices')
-  if (devices.length === 0) return 0
   const tasks = await readList<ReminderTask>(uid, 'tasks')
+  const openTasks = tasks.filter((task) => !task.done)
+  // Counts only, to explain a quiet run without logging anyone's tasks.
+  console.log(`Account: ${devices.length} devices, ${openTasks.length} open tasks.`)
+  if (devices.length === 0) return 0
   // The job's own record of what it sent; the app never reads it, and only this job writes it.
   const sentRef = database.doc(`users/${uid}/reminderJob/sent`)
   const sentEntries: Record<string, number> = (await sentRef.get()).data()?.entries ?? {}
@@ -55,6 +58,13 @@ async function remindAccount(uid: string, now: number): Promise<number> {
   // Due times are read in the time zone of the device that turned reminders on most recently.
   const timeZone = [...devices].sort((a, b) => b.addedAt.localeCompare(a.addedAt))[0].timeZone
   const reminders = remindersDue(tasks, new Set(Object.keys(sentEntries)), now, timeZone)
+  const withinDay = openTasks.filter((task) => {
+    const due = dueMoment(task, timeZone)
+    return due > now && due - now <= 24 * 60 * 60 * 1000
+  }).length
+  console.log(
+    `  time zone ${timeZone}; ${withinDay} due within a day; ${Object.keys(sentEntries).length} already sent.`,
+  )
 
   const goneDevices = new Set<string>()
   for (const reminder of reminders) {
