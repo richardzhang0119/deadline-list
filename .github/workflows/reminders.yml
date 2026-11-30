@@ -1,4 +1,5 @@
 # Runs the reminder job about once an hour. GitHub may start scheduled runs a little late.
+# GitHub reads this schedule only when this file changes on the repository's default branch.
 name: Send reminders
 
 on:
