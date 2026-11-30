@@ -1,11 +1,12 @@
-# Runs the reminder job about once an hour. GitHub may start scheduled runs a little late.
-# GitHub reads this schedule only when this file changes on the repository's default branch.
+# Runs the reminder job every 15 minutes, so even a 30-minute reminder arrives before the
+# deadline. GitHub may start scheduled runs a little late, and reads this schedule only when
+# this file changes on the repository's default branch.
 name: Send reminders
 
 on:
   schedule:
-    # Seven minutes past each hour, to avoid the rush of jobs at the top of the hour.
-    - cron: '7 * * * *'
+    # Off the quarter hours, to avoid the rush of jobs that start exactly on them.
+    - cron: '4,19,34,49 * * * *'
   # Also lets the job be started by hand from the Actions tab, for testing.
   workflow_dispatch:
 

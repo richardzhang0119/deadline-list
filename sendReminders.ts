@@ -10,7 +10,7 @@
 import { cert, initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { sendNotification, setVapidDetails } from 'web-push'
-import { dueMoment, keysCovered, remindersDue } from './reminderTimes.ts'
+import { DEFAULT_LEAD_MINUTES, dueMoment, remindersDue } from './reminderTimes.ts'
 import type { ReminderTask } from './reminderTimes.ts'
 
 interface Device {
@@ -57,7 +57,12 @@ async function remindAccount(uid: string, now: number): Promise<number> {
 
   // Due times are read in the time zone of the device that turned reminders on most recently.
   const timeZone = [...devices].sort((a, b) => b.addedAt.localeCompare(a.addedAt))[0].timeZone
-  const reminders = remindersDue(tasks, new Set(Object.keys(sentEntries)), now, timeZone)
+  // The reminder times chosen on the Account page, saved as a one-item list.
+  const [settings] = await readList<{ leadMinutes?: unknown }>(uid, 'reminderSettings')
+  const chosen = Array.isArray(settings?.leadMinutes)
+    ? settings.leadMinutes.filter((lead): lead is number => Number.isInteger(lead) && lead > 0)
+    : DEFAULT_LEAD_MINUTES
+  const reminders = remindersDue(tasks, new Set(Object.keys(sentEntries)), now, timeZone, chosen)
   const withinDay = openTasks.filter((task) => {
     const due = dueMoment(task, timeZone)
     return due > now && due - now <= 24 * 60 * 60 * 1000
@@ -83,7 +88,7 @@ async function remindAccount(uid: string, now: number): Promise<number> {
         else console.error(`Could not send to a device of ${uid}: status ${status ?? 'unknown'}`)
       }
     }
-    for (const key of keysCovered(reminder)) sentEntries[key] = now
+    for (const key of reminder.coveredKeys) sentEntries[key] = now
   }
 
   const oldest = now - KEEP_SENT_DAYS * 24 * 60 * 60 * 1000
