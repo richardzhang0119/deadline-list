@@ -7,8 +7,16 @@ on:
   schedule:
     # Off the quarter hours, to avoid the rush of jobs that start exactly on them.
     - cron: '4,19,34,49 * * * *'
-  # Also lets the job be started by hand from the Actions tab, for testing.
+  # Lets the job be started from outside: by hand from the Actions tab, and every 15 minutes by
+  # cron-job.org through GitHub's API, because GitHub's own schedule above runs only a few
+  # times a day for this repository.
   workflow_dispatch:
+
+# One run at a time: a run started while another is going waits instead, so no reminder is
+# sent twice by two runs reading the same "already sent" record.
+concurrency:
+  group: send-reminders
+  cancel-in-progress: false
 
 jobs:
   send:
